@@ -13,6 +13,7 @@ if (!window.firebase) {
 firebase.initializeApp(firebaseConfig);
 const firebaseAuth = firebase.auth();
 const firestore = firebase.firestore();
+let offlinePersistenceEnabled = false;
 
 const palette = {
       Electricity: "#e5c777",
@@ -39,6 +40,12 @@ const palette = {
     let transactionUnsubscribe = null;
     let prospectiveUnsubscribe = null;
     let authLoadVersion = 0;
+    let transactionsFromCache = true;
+    let prospectivesFromCache = true;
+    let transactionHasPendingWrites = false;
+    let prospectiveHasPendingWrites = false;
+    let transactionSyncError = false;
+    let prospectiveSyncError = false;
 
     let currentType = "expense";
     const currency = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
@@ -63,6 +70,34 @@ const palette = {
     const appContent = document.getElementById("app-content");
     const syncStatus = document.getElementById("sync-status");
 
+    function updateSyncStatus() {
+      if (!navigator.onLine) {
+        syncStatus.textContent = offlinePersistenceEnabled
+          ? "Offline · changes will sync when connected"
+          : "Offline · local storage unavailable";
+      } else if (transactionSyncError || prospectiveSyncError) {
+        syncStatus.textContent = "Sync error";
+      } else if (!offlinePersistenceEnabled) {
+        syncStatus.textContent = "Offline storage unavailable";
+      } else if (transactionHasPendingWrites || prospectiveHasPendingWrites) {
+        syncStatus.textContent = "Syncing changes…";
+      } else if (transactionsFromCache || prospectivesFromCache) {
+        syncStatus.textContent = "Waiting for connection…";
+      } else {
+        syncStatus.textContent = "Synced";
+      }
+    }
+
+    window.addEventListener("online", updateSyncStatus);
+    window.addEventListener("offline", updateSyncStatus);
+
+    function reportWriteFailure(promise, action) {
+      promise.catch(error => {
+        console.error(`${action}:`, error);
+        window.alert(`${action}: ${error.message}`);
+      });
+    }
+
     function readLegacyItems(key) {
       try {
         const saved = localStorage.getItem(key);
@@ -76,7 +111,8 @@ const palette = {
       }
     }
 
-    async function importLegacyItems(collection, records) {
+    function importLegacyItems(collection, records) {
+      const commits = [];
       for (let offset = 0; offset < records.length; offset += 450) {
         const batch = firestore.batch();
         records.slice(offset, offset + 450).forEach(record => {
@@ -84,8 +120,9 @@ const palette = {
           const id = typeof record.id === "string" && record.id ? record.id : collection.doc().id;
           batch.set(collection.doc(id), { ...record, id });
         });
-        await batch.commit();
+        commits.push(batch.commit());
       }
+      return Promise.all(commits);
     }
 
     function stopDataListeners() {
@@ -96,7 +133,7 @@ const palette = {
     }
 
     async function initializeUserData(user, version) {
-      syncStatus.textContent = "Connecting…";
+      updateSyncStatus();
       const userCollection = firestore.collection("users").doc(user.uid);
       transactionCollection = userCollection.collection("transactions");
       prospectiveCollection = userCollection.collection("prospectives");
@@ -115,17 +152,26 @@ const palette = {
         console.error("Could not check local migration status:", error);
       }
       if (!migrated) {
+        const imports = [];
         if (transactionSnapshot.empty) {
-          await importLegacyItems(transactionCollection, readLegacyItems(legacyTransactionsStorageKey));
+          imports.push(importLegacyItems(transactionCollection, readLegacyItems(legacyTransactionsStorageKey)));
         }
         if (prospectiveSnapshot.empty) {
-          await importLegacyItems(prospectiveCollection, readLegacyItems(legacyProspectivesStorageKey));
+          imports.push(importLegacyItems(prospectiveCollection, readLegacyItems(legacyProspectivesStorageKey)));
         }
         try {
           localStorage.setItem(migrationKey, "true");
         } catch (error) {
           console.error("Could not save local migration status:", error);
         }
+        Promise.all(imports).catch(error => {
+          console.error("Could not import legacy local data:", error);
+          try {
+            localStorage.removeItem(migrationKey);
+          } catch (storageError) {
+            console.error("Could not reset local migration status:", storageError);
+          }
+        });
       }
       if (version !== authLoadVersion) return;
 
@@ -138,24 +184,32 @@ const palette = {
       prospectives = currentProspectives.docs.map(document => ({ ...document.data(), id: document.id }));
       authPanel.hidden = true;
       appContent.hidden = false;
-      syncStatus.textContent = "Synced";
+      updateSyncStatus();
       render();
 
-      transactionUnsubscribe = transactionCollection.onSnapshot(snapshot => {
+      transactionUnsubscribe = transactionCollection.onSnapshot({ includeMetadataChanges: true }, snapshot => {
         transactions = snapshot.docs.map(document => ({ ...document.data(), id: document.id }));
-        syncStatus.textContent = "Synced";
+        transactionsFromCache = snapshot.metadata.fromCache;
+        transactionHasPendingWrites = snapshot.metadata.hasPendingWrites;
+        transactionSyncError = false;
+        updateSyncStatus();
         render();
       }, error => {
         console.error("Transaction sync failed:", error);
-        syncStatus.textContent = "Sync error";
+        transactionSyncError = true;
+        updateSyncStatus();
       });
-      prospectiveUnsubscribe = prospectiveCollection.onSnapshot(snapshot => {
+      prospectiveUnsubscribe = prospectiveCollection.onSnapshot({ includeMetadataChanges: true }, snapshot => {
         prospectives = snapshot.docs.map(document => ({ ...document.data(), id: document.id }));
-        syncStatus.textContent = "Synced";
+        prospectivesFromCache = snapshot.metadata.fromCache;
+        prospectiveHasPendingWrites = snapshot.metadata.hasPendingWrites;
+        prospectiveSyncError = false;
+        updateSyncStatus();
         renderProspectives();
       }, error => {
         console.error("Prospective sync failed:", error);
-        syncStatus.textContent = "Sync error";
+        prospectiveSyncError = true;
+        updateSyncStatus();
       });
     }
 
@@ -493,7 +547,10 @@ const palette = {
         plannedDate: String(data.get("plannedDate") || "")
       };
       try {
-        await prospectiveCollection.doc(prospective.id).set(prospective);
+        reportWriteFailure(
+          prospectiveCollection.doc(prospective.id).set(prospective),
+          "Could not save the planned expense"
+        );
         form.reset();
         updateProspectiveOtherField();
       } catch (error) {
@@ -521,14 +578,17 @@ const palette = {
           const batch = firestore.batch();
           batch.set(transactionCollection.doc(transaction.id), transaction);
           batch.delete(prospectiveCollection.doc(prospective.id));
-          await batch.commit();
+          reportWriteFailure(batch.commit(), "Could not mark the planned expense as spent");
         } catch (error) {
           console.error("Could not mark planned expense as spent:", error);
           window.alert(`Could not mark the planned expense as spent: ${error.message}`);
         }
       } else {
         try {
-          await prospectiveCollection.doc(prospective.id).delete();
+          reportWriteFailure(
+            prospectiveCollection.doc(prospective.id).delete(),
+            "Could not remove the planned expense"
+          );
         } catch (error) {
           console.error("Could not remove planned expense:", error);
           window.alert(`Could not remove the planned expense: ${error.message}`);
@@ -558,7 +618,10 @@ const palette = {
         date: transactionDate.toISOString()
       };
       try {
-        await transactionCollection.doc(transaction.id).set(transaction);
+        reportWriteFailure(
+          transactionCollection.doc(transaction.id).set(transaction),
+          "Could not save the transaction"
+        );
         form.reset();
       } catch (error) {
         console.error("Could not save transaction to Firestore:", error);
@@ -570,7 +633,10 @@ const palette = {
       const button = event.target.closest(".remove-button");
       if (!button) return;
       try {
-        await transactionCollection.doc(button.dataset.id).delete();
+        reportWriteFailure(
+          transactionCollection.doc(button.dataset.id).delete(),
+          "Could not remove the transaction"
+        );
       } catch (error) {
         console.error("Could not remove transaction from Firestore:", error);
         window.alert(`Could not remove the transaction: ${error.message}`);
@@ -584,7 +650,10 @@ const palette = {
       const button = event.target.closest(".income-remove-button");
       if (!button) return;
       try {
-        await transactionCollection.doc(button.dataset.id).delete();
+        reportWriteFailure(
+          transactionCollection.doc(button.dataset.id).delete(),
+          "Could not remove the income record"
+        );
       } catch (error) {
         console.error("Could not remove income from Firestore:", error);
         window.alert(`Could not remove the income record: ${error.message}`);
@@ -628,25 +697,39 @@ const palette = {
 
     renderCategoryOptions();
     renderProspectiveCategoryOptions();
-    firebaseAuth.onAuthStateChanged(user => {
-      const version = ++authLoadVersion;
-      stopDataListeners();
-      if (!user) {
-        transactions = [];
-        prospectives = [];
-        transactionCollection = null;
-        prospectiveCollection = null;
-        appContent.hidden = true;
+    firestore.enablePersistence({ synchronizeTabs: true }).then(() => {
+      offlinePersistenceEnabled = true;
+      updateSyncStatus();
+    }).catch(error => {
+      console.error("Could not enable Firestore offline storage:", error);
+      updateSyncStatus();
+    }).then(() => {
+      firebaseAuth.onAuthStateChanged(user => {
+        const version = ++authLoadVersion;
+        stopDataListeners();
+        transactionsFromCache = true;
+        prospectivesFromCache = true;
+        transactionHasPendingWrites = false;
+        prospectiveHasPendingWrites = false;
+        transactionSyncError = false;
+        prospectiveSyncError = false;
+        if (!user) {
+          transactions = [];
+          prospectives = [];
+          transactionCollection = null;
+          prospectiveCollection = null;
+          appContent.hidden = true;
+          authPanel.hidden = false;
+          authMessage.textContent = "";
+          return;
+        }
         authPanel.hidden = false;
-        authMessage.textContent = "";
-        return;
-      }
-      authPanel.hidden = false;
-      appContent.hidden = true;
-      authMessage.textContent = "Loading your finances…";
-      initializeUserData(user, version).catch(error => {
-        if (version !== authLoadVersion) return;
-        console.error("Could not load Firestore data:", error);
-        authMessage.textContent = `Unable to load your finances: ${error.message}`;
+        appContent.hidden = true;
+        authMessage.textContent = "Loading your finances…";
+        initializeUserData(user, version).catch(error => {
+          if (version !== authLoadVersion) return;
+          console.error("Could not load Firestore data:", error);
+          authMessage.textContent = `Unable to load your finances: ${error.message}`;
+        });
       });
     });
