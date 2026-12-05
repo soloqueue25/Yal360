@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>Finance-Yal</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="app-icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="pwa.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <section class="panel auth-panel" id="auth-panel">
+      <h1>Finance-yal</h1>
+      <form id="auth-form">
+        <div class="field"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required></div>
+        <div class="auth-actions">
+          <button class="submit-button" type="submit">Sign in</button>
+          <button class="auth-create-button" id="create-account-button" type="button">Create account</button>
+          <button class="auth-install-button" id="install-app-button" type="button">Install App</button>
+        </div>
+      </form>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      <p class="install-message" id="install-message" role="status" aria-live="polite"></p>
+    </section>
+    <div id="app-content" hidden>
+    <header class="topbar">
+      <div class="topbar-right">
+        <div class="month-pill" aria-label="Current date">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.25" y="3.5" width="11.5" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.25v2.5M11 2.25v2.5M2.5 6.5h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span id="month-label"></span>
+        </div>
+        <span class="sync-status" id="sync-status" role="status">Connecting…</span>
+        <button class="sign-out-button" id="sign-out-button" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <div class="history-tabs" role="tablist" aria-label="Main navigation">
+      <button class="history-tab" id="home-tab" type="button" role="tab" aria-controls="home-panel" aria-selected="true">Home</button>
+      <button class="history-tab" id="activity-tab" type="button" role="tab" aria-controls="activity-panel" aria-selected="false" tabindex="-1">Recent Activity</button>
+      <button class="history-tab" id="expenses-tab" type="button" role="tab" aria-controls="expenses-panel" aria-selected="false" tabindex="-1">Expenses</button>
+      <button class="history-tab" id="income-tab" type="button" role="tab" aria-controls="income-panel" aria-selected="false" tabindex="-1">Income Received</button>
+      <button class="history-tab" id="statistics-tab" type="button" role="tab" aria-controls="statistics-panel" aria-selected="false" tabindex="-1">Statistics</button>
+      <button class="history-tab" id="prospectives-tab" type="button" role="tab" aria-controls="prospectives-panel" aria-selected="false" tabindex="-1">Prospectives</button>
+    </div>
+
+    <main>
+      <section id="home-panel" role="tabpanel" aria-labelledby="home-tab">
+      <section class="summary-grid" aria-label="Monthly summary">
+        <article class="summary-card balance">
+          <div class="summary-label">Available balance <span class="positive">↗</span></div>
+          <div class="summary-value" id="balance-value">₱0.00</div>
+          <div class="summary-foot" id="balance-note">Across all your activity</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Income <span class="summary-icon" aria-hidden="true">↙</span></div>
+          <div class="summary-value" id="income-value">₱0.00</div>
+          <div class="summary-foot">This month</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Spent <span class="summary-icon" aria-hidden="true">↗</span></div>
+          <div class="summary-value" id="spent-value">₱0.00</div>
+          <div class="summary-foot" id="spent-note">This month</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div><h2 class="panel-title">Spending breakdown</h2><div class="panel-subtitle">Where your money goes</div></div>
+            <span class="period-tag" id="chart-period"></span>
+          </div>
+          <div class="chart-area">
+            <div class="donut-wrap">
+              <svg id="spending-chart" viewBox="0 0 220 220" role="img" aria-label="Spending by category"></svg>
+              <div class="chart-center"><span class="chart-center-label">Total spent</span><strong class="chart-center-value" id="chart-total">₱0</strong></div>
+            </div>
+            <div class="legend" id="chart-legend"></div>
+          </div>
+          <div class="chart-footer"><span id="transaction-count">0 transactions</span><span>Net balance <strong id="net-value">₱0.00</strong></span></div>
+        </article>
+
+        <div class="side-column">
+          <section class="panel form-panel">
+            <div class="form-title-row"><h2>Add transaction</h2><span>Quick entry</span></div>
+            <form id="transaction-form">
+              <div class="type-switch" role="group" aria-label="Transaction type">
+                <button class="type-option active" type="button" data-type="expense" aria-pressed="true">Expense</button>
+                <button class="type-option" type="button" data-type="income" aria-pressed="false">Income</button>
+              </div>
+              <div class="field" id="description-field"><label for="description">Description</label><input id="description" name="description" maxlength="40" required></div>
+              <div class="field"><label for="amount">Amount</label><div class="input-wrap"><span class="currency">₱</span><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div></div>
+              <div class="field"><label for="category">Category</label><select id="category" name="category"></select></div>
+              <div class="field" id="other-details-field" hidden><label for="other-details">Specify expense</label><input id="other-details" name="otherDetails" maxlength="40" placeholder="What was it for?"></div>
+              <div class="field"><label id="date-label" for="transaction-date">Date</label><input id="transaction-date" name="date" type="date" required></div>
+              <button class="submit-button" type="submit">Add transaction</button>
+            </form>
+          </section>
+
+        </div>
+      </section>
+      </section>
+      <section class="panel list-view" id="activity-panel" role="tabpanel" aria-labelledby="activity-tab" hidden>
+        <div class="history-toolbar"><h2 class="panel-title">Recent activity</h2></div>
+        <div id="transaction-list"></div>
+      </section>
+      <section class="panel list-view" id="expenses-panel" role="tabpanel" aria-labelledby="expenses-tab" hidden>
+        <div class="history-toolbar"><h2 class="panel-title">Expenses</h2></div>
+        <div id="expense-list"></div>
+      </section>
+      <section class="panel list-view" id="income-panel" role="tabpanel" aria-labelledby="income-tab" hidden>
+        <div class="history-toolbar"><h2 class="panel-title">Income received</h2><span class="payday-note">Paydays · 10th &amp; 25th</span></div>
+        <div id="income-list"></div>
+      </section>
+      <section class="panel list-view statistics-view" id="statistics-panel" role="tabpanel" aria-labelledby="statistics-tab" hidden>
+        <div class="history-toolbar"><h2 class="panel-title">Statistics</h2></div>
+        <div class="stats-controls">
+          <div class="stats-period-field">
+            <label for="statistics-period">Time period</label>
+            <select id="statistics-period">
+              <option value="weekly">Weekly</option>
+              <option value="monthly" selected>Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="custom">Custom dates</option>
+            </select>
+          </div>
+          <div class="stats-date-range" id="statistics-date-range" hidden>
+            <div><label for="statistics-start">From</label><input id="statistics-start" type="date"></div>
+            <div><label for="statistics-end">To</label><input id="statistics-end" type="date"></div>
+          </div>
+        </div>
+        <p class="stats-range-label" id="statistics-range-label" aria-live="polite"></p>
+        <div class="statistics-summary" aria-label="Period totals">
+          <article class="summary-card"><div class="summary-label">Income</div><div class="summary-value" id="statistics-income">₱0.00</div></article>
+          <article class="summary-card"><div class="summary-label">Expenses</div><div class="summary-value" id="statistics-expenses">₱0.00</div></article>
+          <article class="summary-card"><div class="summary-label">Net</div><div class="summary-value" id="statistics-net">₱0.00</div></article>
+          <article class="summary-card"><div class="summary-label">Transactions</div><div class="summary-value" id="statistics-count">0</div></article>
+        </div>
+        <div class="statistics-records-heading"><h3>Transactions</h3></div>
+        <div id="statistics-list"></div>
+      </section>
+      <section class="prospectives-view" id="prospectives-panel" role="tabpanel" aria-labelledby="prospectives-tab" hidden>
+        <div class="prospectives-heading">
+          <h2>Prospectives</h2>
+          <div class="prospectives-total"><span>Estimated total</span><strong id="prospective-total">₱0.00</strong></div>
+        </div>
+        <div class="prospectives-grid">
+          <section class="panel form-panel">
+            <div class="form-title-row"><h2>Add a planned expense</h2></div>
+            <form id="prospective-form">
+              <div class="field"><label for="prospective-description">Description</label><input id="prospective-description" name="description" maxlength="40" placeholder="e.g. New headphones" required></div>
+              <div class="field"><label for="prospective-amount">Estimated amount</label><div class="input-wrap"><span class="currency">₱</span><input id="prospective-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div></div>
+              <div class="field"><select id="prospective-category" name="category" aria-label="Category"></select></div>
+              <div class="field" id="prospective-other-field" hidden><label for="prospective-other">Specify expense</label><input id="prospective-other" name="details" maxlength="40" placeholder="What is it for?"></div>
+              <div class="field"><label for="prospective-date">Planned date <span class="optional-label">Optional</span></label><input id="prospective-date" name="plannedDate" type="date"></div>
+              <button class="submit-button" type="submit">Add to prospectives</button>
+            </form>
+          </section>
+          <section class="panel prospectives-list-panel">
+            <div class="history-toolbar"><h2 class="panel-title">Planned expenses</h2></div>
+            <div id="prospective-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+    </div>
+  </div>
+</body>
+</html>
