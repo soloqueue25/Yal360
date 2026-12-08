@@ -1,4 +1,4 @@
-const shellCache = "finance-yal-shell-v3";
+const shellCache = "finance-yal-shell-v29";
 const firebaseSdkFiles = [
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js",

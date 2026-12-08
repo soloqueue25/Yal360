@@ -28,7 +28,7 @@ installButton.addEventListener("click", async () => {
     await prompt.prompt();
     const choice = await prompt.userChoice;
     installMessage.textContent = choice.outcome === "accepted"
-      ? "Finance-yal was installed."
+      ? "Yal360 was installed."
       : "Installation was cancelled.";
   } catch (error) {
     console.error("Could not start app installation:", error);
@@ -40,7 +40,7 @@ installButton.addEventListener("click", async () => {
 
 window.addEventListener("appinstalled", () => {
   installButton.hidden = true;
-  installMessage.textContent = "Finance-yal is installed.";
+  installMessage.textContent = "Yal360 is installed.";
 });
 
 if ("serviceWorker" in navigator && window.isSecureContext) {

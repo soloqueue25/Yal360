@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f6f7f4">
-  <title>Finance-Yal</title>
+  <title>Yal360</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="app-icon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -17,7 +17,7 @@
 <body>
   <div class="app-shell">
     <section class="panel auth-panel" id="auth-panel">
-      <h1>Finance-yal</h1>
+      <h1>Yal360</h1>
       <form id="auth-form">
         <div class="field"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>
         <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required></div>
@@ -33,25 +33,34 @@
     <div id="app-content" hidden>
     <header class="topbar">
       <div class="topbar-right">
-        <div class="month-pill" aria-label="Current date">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.25" y="3.5" width="11.5" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.25v2.5M11 2.25v2.5M2.5 6.5h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          <span id="month-label"></span>
+        <div class="topbar-context">
+          <div class="month-pill" aria-label="Current date">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.25" y="3.5" width="11.5" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 2.25v2.5M11 2.25v2.5M2.5 6.5h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span id="month-label"></span>
+          </div>
+          <label class="visually-hidden" for="section-select">App section</label>
+          <select class="section-select" id="section-select" aria-label="App section">
+            <option value="health">Health</option>
+            <option value="finance" selected>Finance</option>
+            <option value="work">Work</option>
+          </select>
         </div>
         <span class="sync-status" id="sync-status" role="status">Connecting…</span>
         <button class="sign-out-button" id="sign-out-button" type="button">Sign out</button>
       </div>
     </header>
 
-    <div class="history-tabs" role="tablist" aria-label="Main navigation">
-      <button class="history-tab" id="home-tab" type="button" role="tab" aria-controls="home-panel" aria-selected="true">Home</button>
-      <button class="history-tab" id="activity-tab" type="button" role="tab" aria-controls="activity-panel" aria-selected="false" tabindex="-1">Recent Activity</button>
-      <button class="history-tab" id="expenses-tab" type="button" role="tab" aria-controls="expenses-panel" aria-selected="false" tabindex="-1">Expenses</button>
-      <button class="history-tab" id="income-tab" type="button" role="tab" aria-controls="income-panel" aria-selected="false" tabindex="-1">Income Received</button>
-      <button class="history-tab" id="statistics-tab" type="button" role="tab" aria-controls="statistics-panel" aria-selected="false" tabindex="-1">Statistics</button>
-      <button class="history-tab" id="prospectives-tab" type="button" role="tab" aria-controls="prospectives-panel" aria-selected="false" tabindex="-1">Prospectives</button>
-    </div>
-
-    <main>
+      <main class="workspace-content">
+        <div class="finance-workspace" id="finance-workspace">
+          <div class="history-tabs" role="tablist" aria-label="Finance navigation">
+            <button class="history-tab" id="home-tab" type="button" role="tab" aria-controls="home-panel" aria-selected="true">Home</button>
+            <button class="history-tab" id="activity-tab" type="button" role="tab" aria-controls="activity-panel" aria-selected="false" tabindex="-1">Recent Activity</button>
+            <button class="history-tab" id="expenses-tab" type="button" role="tab" aria-controls="expenses-panel" aria-selected="false" tabindex="-1">Expenses</button>
+            <button class="history-tab" id="income-tab" type="button" role="tab" aria-controls="income-panel" aria-selected="false" tabindex="-1">Income Received</button>
+            <button class="history-tab" id="statistics-tab" type="button" role="tab" aria-controls="statistics-panel" aria-selected="false" tabindex="-1">Statistics</button>
+            <button class="history-tab" id="prospectives-tab" type="button" role="tab" aria-controls="prospectives-panel" aria-selected="false" tabindex="-1">Prospectives</button>
+          </div>
+          <div class="finance-pages">
       <section id="home-panel" role="tabpanel" aria-labelledby="home-tab">
       <section class="summary-grid" aria-label="Monthly summary">
         <article class="summary-card balance">
@@ -169,8 +178,202 @@
           </section>
         </div>
       </section>
+          </div>
+        </div>
+      <section class="panel life-tracker-view independent-view" id="workouts-panel" aria-labelledby="health-panel-heading" hidden>
+        <div class="history-tabs health-tabs" id="health-tabs" role="tablist" aria-label="Health navigation">
+          <button class="history-tab health-tab" id="health-workouts-tab" type="button" role="tab" aria-controls="health-workouts-panel" aria-selected="true" data-heading="Workout tracker" data-description="Log your workouts and follow your daily progress.">Workouts</button>
+          <button class="history-tab health-tab" id="health-nutrition-tab" type="button" role="tab" aria-controls="health-nutrition-panel" aria-selected="false" tabindex="-1" data-heading="Calorie Tracker" data-description="Track your daily calorie intake.">Calorie Tracker</button>
+          <button class="history-tab health-tab" id="health-weight-tab" type="button" role="tab" aria-controls="health-weight-panel" aria-selected="false" tabindex="-1" data-heading="Weight tracker" data-description="Log your weight and review recent changes.">Weight</button>
+        </div>
+        <div class="work-tracker-heading">
+          <div><h2 id="health-panel-heading">Workout tracker</h2><p id="health-panel-description">Log your workouts and follow your daily progress.</p></div>
+          <span class="tracker-note" id="workout-summary">0 completed workouts</span>
+        </div>
+        <section class="health-tab-panel" id="health-workouts-panel" role="tabpanel" aria-labelledby="health-workouts-tab">
+          <section class="panel health-calendar-panel" aria-label="Monthly workout calendar">
+            <div class="calendar-toolbar">
+              <div><h3 id="health-calendar-month" aria-live="polite"></h3><span class="calendar-summary">Select a date to log or review your workout.</span></div>
+              <div class="calendar-navigation">
+                <button type="button" id="health-calendar-previous" aria-label="Previous month">‹</button>
+                <button type="button" id="health-calendar-next" aria-label="Next month">›</button>
+              </div>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="calendar-grid" id="workout-calendar" role="grid" aria-label="Workout calendar"></div>
+            <div class="calendar-legend" aria-label="Workout status">
+              <span><i class="calendar-legend-dot scheduled"></i>Planned</span>
+              <span><i class="calendar-legend-dot worked"></i>Completed</span>
+            </div>
+          </section>
+          <div class="tracker-grid workout-grid">
+            <section class="panel form-panel tracker-form-panel">
+              <div class="form-title-row"><h2>Log a workout</h2></div>
+              <form id="workout-form">
+                <div class="field"><label for="workout-exercise">Workout type</label><select id="workout-exercise" name="exerciseType"><option value="calisthenics">Calisthenics</option><option value="weightlift">WeightLift</option><option value="cardio">Cardio</option><option value="sports">Sports</option><option value="hybrid">Hybrid</option></select></div>
+                <div class="field" id="workout-exercise-name-field"><label for="workout-exercise-name">Exercise</label><input id="workout-exercise-name" name="exercise" maxlength="60" placeholder="e.g. Push-ups" required></div>
+                <div class="field" id="workout-cardio-activity-field" hidden><label for="workout-cardio-activity">Activity</label><select id="workout-cardio-activity" name="cardioActivity" disabled><option value="Walking">Walking</option><option value="Running">Running</option></select></div>
+                <div class="field"><label for="workout-date">Workout date</label><input id="workout-date" name="date" type="date" required></div>
+                <div class="tracker-input-row" id="workout-reps-fields">
+                  <div class="field"><label for="workout-sets">Sets</label><input id="workout-sets" name="sets" type="number" min="1" max="100" step="1" value="3" required></div>
+                  <div class="field"><label for="workout-reps">Reps per set</label><input id="workout-reps" name="reps" type="number" min="1" max="1000" step="1" placeholder="10" required></div>
+                </div>
+                <div class="field" id="workout-weight-field" hidden><label for="workout-weight">Load (kg) <span class="optional-label">Optional</span></label><input id="workout-weight" name="weightKg" type="number" min="0.1" step="0.1" placeholder="For weighted exercises" disabled></div>
+                <div class="field" id="workout-distance-field" hidden><label for="workout-distance">Distance (km) <span class="optional-label">Optional</span></label><input id="workout-distance" name="distanceKm" type="number" min="0.01" step="0.01" placeholder="e.g. 3.5" disabled></div>
+                <div class="field"><label for="workout-status">Progress</label><select id="workout-status" name="status"><option value="completed" selected>Completed</option><option value="planned">Planned</option></select></div>
+                <button class="submit-button" type="submit">Save workout</button>
+              </form>
+            </section>
+            <section class="panel tracker-list-panel health-workout-list-panel">
+              <div class="history-toolbar"><h2 class="panel-title" id="workout-list-heading">Workouts for this day</h2></div>
+              <div id="workout-list"></div>
+            </section>
+          </div>
+        </section>
+        <section class="panel health-metric-card health-tab-panel health-standalone-panel" id="health-nutrition-panel" role="tabpanel" aria-labelledby="health-nutrition-tab" hidden>
+          <div class="health-metric-heading">
+            <h3 id="nutrition-heading">Calorie Tracker</h3>
+          </div>
+          <div class="calorie-tracker-summary">
+            <section class="calorie-daily-summary" aria-label="Daily calorie progress">
+              <div class="calorie-daily-values">
+                <div><span class="calorie-stat-label">Daily target</span><strong id="calorie-target-value">Not set</strong></div>
+                <div><span class="calorie-stat-label">Intake for <span id="nutrition-date-label">today</span></span><strong id="nutrition-total" aria-live="polite">No calories logged</strong></div>
+              </div>
+              <div class="calorie-progress-track" role="progressbar" aria-label="Daily calorie target progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="calorie-progress-bar"></span>
+              </div>
+              <p id="calorie-progress-label">Set a daily target to track your intake.</p>
+            </section>
+            <form id="calorie-target-form" class="health-entry-form calorie-target-form">
+              <div class="field"><label for="calorie-target-input">Daily target (kcal)</label><input id="calorie-target-input" name="target" type="number" min="1" step="1" placeholder="e.g. 2000" required></div>
+              <button class="health-entry-button" type="submit">Save target</button>
+            </form>
+          </div>
+          <form id="nutrition-form" class="health-entry-form">
+            <div class="field"><label for="nutrition-date">Date</label><input id="nutrition-date" name="date" type="date" required></div>
+            <div class="field"><label for="nutrition-calories">Calories (kcal)</label><input id="nutrition-calories" name="calories" type="number" min="0" step="1" placeholder="e.g. 2000" required></div>
+            <button class="health-entry-button" type="submit">Save calories</button>
+          </form>
+          <section class="calorie-weekly-panel" aria-labelledby="calorie-week-heading">
+            <div class="calorie-weekly-heading">
+              <div><h4 id="calorie-week-heading">Weekly calorie intake</h4><p id="calorie-week-range"></p></div>
+              <span class="calorie-target-legend"><i></i>Daily target</span>
+            </div>
+            <div class="calorie-week-chart" id="calorie-week-chart" role="group" aria-label="Calorie intake by day"></div>
+            <p class="calorie-chart-hint">Select a day to review or log its calories.</p>
+          </section>
+          <section class="health-log-panel" aria-labelledby="calorie-log-heading">
+            <div class="health-log-heading">
+              <h4 id="calorie-log-heading">All calorie logs</h4>
+              <span>Delete any entry you no longer need.</span>
+            </div>
+            <div class="health-log-list" id="calorie-log-list"></div>
+          </section>
+        </section>
+        <section class="panel health-metric-card health-tab-panel health-standalone-panel" id="health-weight-panel" role="tabpanel" aria-labelledby="health-weight-tab" hidden>
+          <div class="health-metric-heading">
+            <div><h3 id="weight-heading">Current weight</h3><p id="current-weight-note">No weight entries yet</p></div>
+            <strong id="current-weight-value">— kg</strong>
+          </div>
+          <form id="weight-form" class="health-entry-form">
+            <div class="field"><label for="weight-date">Date</label><input id="weight-date" name="date" type="date" required></div>
+            <div class="field"><label for="weight-value">Weight (kg)</label><input id="weight-value" name="weightKg" type="number" min="0.1" step="0.1" placeholder="e.g. 68.5" required></div>
+            <button class="health-entry-button" type="submit">Log weight</button>
+          </form>
+          <section class="weight-chart-panel" aria-labelledby="weight-chart-heading">
+            <div class="weight-chart-heading">
+              <h4 id="weight-chart-heading">Weight history</h4>
+              <span>All logs · oldest to newest</span>
+            </div>
+            <div class="weight-history-chart" id="weight-history-chart" role="group" aria-label="Weight history in kilograms"></div>
+            <p class="calorie-chart-hint">Select a bar to review that date.</p>
+          </section>
+          <div class="health-weight-history" id="weight-history"></div>
+        </section>
+      </section>
+      <section class="panel life-tracker-view independent-view" id="job-panel" aria-labelledby="job-heading" hidden>
+        <div class="work-tracker-heading">
+          <div><h2 id="job-heading">Work day tracker</h2><p>Plan your shifts and keep track of your attendance.</p></div>
+          <span class="tracker-note" id="job-summary"></span>
+        </div>
+        <div class="workday-cutoff-panel">
+          <div class="workday-cutoff-options" id="workday-cutoff-options" role="group" aria-label="Workday count period">
+            <button type="button" class="workday-cutoff-option is-active" data-cutoff="first" aria-pressed="true">
+              <span>1st cutoff</span><small>Days 1–15</small>
+            </button>
+            <button type="button" class="workday-cutoff-option" data-cutoff="second" aria-pressed="false">
+              <span>2nd cutoff</span><small id="second-cutoff-range">Days 16–31</small>
+            </button>
+            <button type="button" class="workday-cutoff-option" data-cutoff="month" aria-pressed="false">
+              <span>Whole month</span><small id="whole-month-range">Days 1–31</small>
+            </button>
+          </div>
+          <div class="workday-cutoff-total" aria-live="polite">
+            <span id="cutoff-period-label">1st cutoff</span>
+            <strong id="cutoff-day-count">0</strong>
+            <span id="cutoff-day-unit">workdays</span>
+          </div>
+        </div>
+        <section class="panel work-calendar-panel" aria-label="Monthly work schedule">
+          <div class="calendar-toolbar">
+            <div><h3 id="calendar-month-label" aria-live="polite"></h3><span class="calendar-summary">Select a date to plan or review a shift.</span></div>
+            <div class="calendar-navigation">
+              <button type="button" id="calendar-previous" aria-label="Previous month">‹</button>
+              <button type="button" id="calendar-next" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="calendar-grid" id="work-calendar" role="grid" aria-label="Work schedule calendar"></div>
+          <div class="calendar-legend" aria-label="Schedule status">
+            <span><i class="calendar-legend-dot scheduled"></i>Scheduled</span>
+            <span><i class="calendar-legend-dot scheduled-half-day"></i>Scheduled Half Day</span>
+            <span><i class="calendar-legend-dot worked"></i>Worked</span>
+            <span><i class="calendar-legend-dot half-day"></i>HalfDay</span>
+            <span><i class="calendar-legend-dot undertime"></i>Undertime</span>
+            <span><i class="calendar-legend-dot missed"></i>Missed</span>
+            <span><i class="calendar-legend-dot day-off"></i>Day off</span>
+          </div>
+        </section>
+        <div class="tracker-grid workday-grid">
+          <section class="panel form-panel tracker-form-panel">
+            <div class="form-title-row"><h2 id="job-form-heading">Plan a workday</h2></div>
+            <form id="job-form">
+              <input id="job-record-id" name="id" type="hidden">
+              <div class="field"><label for="job-date">Work date</label><input id="job-date" name="date" type="date" required></div>
+              <div class="field"><label for="job-status">Attendance</label><select id="job-status" name="status"><option value="scheduled">Scheduled</option><option value="scheduled-half-day">Scheduled Half Day</option><option value="worked">Worked</option><option value="half-day">HalfDay</option><option value="undertime">Undertime</option><option value="missed">Missed</option><option value="day-off">Day off</option></select></div>
+              <div class="field" id="job-shift-field">
+                <label for="job-shift-preset">Shift schedule</label>
+                <select id="job-shift-preset" name="shiftPreset">
+                  <option value="06:00|15:00">6:00 AM – 3:00 PM</option>
+                  <option value="08:00|17:00">8:00 AM – 5:00 PM</option>
+                  <option value="12:00|21:00">12:00 PM – 9:00 PM</option>
+                  <option value="custom">Custom time</option>
+                </select>
+                <span class="field-hint">Choose a usual shift or set a custom time.</span>
+              </div>
+              <div class="tracker-input-row" id="custom-shift-fields" hidden>
+                <div class="field"><label for="job-start">Shift starts</label><input id="job-start" name="startTime" type="time"></div>
+                <div class="field"><label for="job-end">Shift ends</label><input id="job-end" name="endTime" type="time"></div>
+              </div>
+              <button class="submit-button" id="job-save-button" type="submit">Save workday</button>
+              <button class="cancel-edit-button" id="cancel-job-edit" type="button" hidden>Cancel edit</button>
+            </form>
+          </section>
+          <section class="panel tracker-list-panel">
+            <div class="history-toolbar">
+              <h2 class="panel-title" id="job-list-heading">Nearest workday</h2>
+              <button class="tracker-list-toggle" id="job-list-toggle" type="button" aria-expanded="false" hidden></button>
+            </div>
+            <div id="job-list"></div>
+          </section>
+        </div>
+      </section>
     </main>
-    </div>
   </div>
 </body>
 </html>
