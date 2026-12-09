@@ -39,6 +39,7 @@ const palette = {
     let workdays = [];
     let healthLogs = [];
     let dailyCalorieTarget = null;
+    let dailyMacroTargets = { protein: null, carbohydrates: null, fat: null };
     let transactionCollection = null;
     let prospectiveCollection = null;
     let workoutCollection = null;
@@ -136,6 +137,21 @@ const palette = {
       if (value === undefined || value === null || value === "") return null;
       const target = Number(value);
       return Number.isFinite(target) && target > 0 ? target : null;
+    }
+
+    function normalizeDailyMacroTargets(value) {
+      const targets = value && typeof value === "object" ? value : {};
+      return {
+        protein: normalizeMacroTarget(targets.protein),
+        carbohydrates: normalizeMacroTarget(targets.carbohydrates),
+        fat: normalizeMacroTarget(targets.fat)
+      };
+    }
+
+    function normalizeMacroTarget(value) {
+      if (value === undefined || value === null || value === "") return null;
+      const target = Number(value);
+      return Number.isFinite(target) && target >= 0 ? target : null;
     }
 
     function deleteHealthLogMetric(logId, metric) {
@@ -263,6 +279,9 @@ const palette = {
       dailyCalorieTarget = healthSettingsSnapshot.exists
         ? normalizeDailyCalorieTarget(healthSettingsSnapshot.data().dailyCalorieTarget)
         : null;
+      dailyMacroTargets = healthSettingsSnapshot.exists
+        ? normalizeDailyMacroTargets(healthSettingsSnapshot.data().dailyMacroTargets)
+        : { protein: null, carbohydrates: null, fat: null };
       authPanel.hidden = true;
       appContent.hidden = false;
       updateSyncStatus();
@@ -333,6 +352,9 @@ const palette = {
         dailyCalorieTarget = snapshot.exists
           ? normalizeDailyCalorieTarget(snapshot.data().dailyCalorieTarget)
           : null;
+        dailyMacroTargets = snapshot.exists
+          ? normalizeDailyMacroTargets(snapshot.data().dailyMacroTargets)
+          : { protein: null, carbohydrates: null, fat: null };
         healthSettingsFromCache = snapshot.metadata.fromCache;
         healthSettingsHasPendingWrites = snapshot.metadata.hasPendingWrites;
         healthSettingsSyncError = false;
@@ -731,10 +753,27 @@ const palette = {
         calories === null ? "No calories logged" : `${calorieFormat.format(calories)} kcal`;
       document.getElementById("calorie-target-value").textContent =
         dailyCalorieTarget === null ? "Not set" : `${calorieFormat.format(dailyCalorieTarget)} kcal`;
+      const macroFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+      document.getElementById("protein-target-value").textContent =
+        dailyMacroTargets.protein === null ? "Not set" : `${macroFormat.format(dailyMacroTargets.protein)} g`;
+      document.getElementById("carbohydrate-target-value").textContent =
+        dailyMacroTargets.carbohydrates === null ? "Not set" : `${macroFormat.format(dailyMacroTargets.carbohydrates)} g`;
+      document.getElementById("fat-target-value").textContent =
+        dailyMacroTargets.fat === null ? "Not set" : `${macroFormat.format(dailyMacroTargets.fat)} g`;
       const calorieTargetInput = document.getElementById("calorie-target-input");
       if (document.activeElement !== calorieTargetInput) {
         calorieTargetInput.value = dailyCalorieTarget === null ? "" : String(dailyCalorieTarget);
       }
+      const macroTargetInputs = {
+        protein: document.getElementById("protein-target-input"),
+        carbohydrates: document.getElementById("carbohydrate-target-input"),
+        fat: document.getElementById("fat-target-input")
+      };
+      Object.entries(macroTargetInputs).forEach(([macro, input]) => {
+        if (document.activeElement !== input) {
+          input.value = dailyMacroTargets[macro] === null ? "" : String(dailyMacroTargets[macro]);
+        }
+      });
       const progressTrack = document.querySelector(".calorie-progress-track");
       const progressBar = document.getElementById("calorie-progress-bar");
       const progressLabel = document.getElementById("calorie-progress-label");
@@ -1229,6 +1268,25 @@ const palette = {
       );
     });
 
+    document.getElementById("macro-target-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const targets = {
+        protein: Number(data.get("protein")),
+        carbohydrates: Number(data.get("carbohydrates")),
+        fat: Number(data.get("fat"))
+      };
+      reportWriteFailure(
+        healthSettingsCollection.doc("preferences").set({
+          dailyMacroTargets: targets,
+          updatedAt: new Date().toISOString()
+        }, { merge: true }),
+        "Could not save daily macro targets"
+      );
+    });
+
     document.getElementById("nutrition-form").addEventListener("submit", event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -1720,6 +1778,7 @@ const palette = {
           workdays = [];
           healthLogs = [];
           dailyCalorieTarget = null;
+          dailyMacroTargets = { protein: null, carbohydrates: null, fat: null };
           transactionCollection = null;
           prospectiveCollection = null;
           workoutCollection = null;

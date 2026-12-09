@@ -183,7 +183,7 @@
       <section class="panel life-tracker-view independent-view" id="workouts-panel" aria-labelledby="health-panel-heading" hidden>
         <div class="history-tabs health-tabs" id="health-tabs" role="tablist" aria-label="Health navigation">
           <button class="history-tab health-tab" id="health-workouts-tab" type="button" role="tab" aria-controls="health-workouts-panel" aria-selected="true" data-heading="Workout tracker" data-description="Log your workouts and follow your daily progress.">Workouts</button>
-          <button class="history-tab health-tab" id="health-nutrition-tab" type="button" role="tab" aria-controls="health-nutrition-panel" aria-selected="false" tabindex="-1" data-heading="Calorie Tracker" data-description="Track your daily calorie intake.">Calorie Tracker</button>
+          <button class="history-tab health-tab" id="health-nutrition-tab" type="button" role="tab" aria-controls="health-nutrition-panel" aria-selected="false" tabindex="-1" data-heading="Calorie Tracker" data-description="Track your daily calorie intake and macro targets.">Calorie Tracker</button>
           <button class="history-tab health-tab" id="health-weight-tab" type="button" role="tab" aria-controls="health-weight-panel" aria-selected="false" tabindex="-1" data-heading="Weight tracker" data-description="Log your weight and review recent changes.">Weight</button>
         </div>
         <div class="work-tracker-heading">
@@ -246,12 +246,23 @@
                 <span id="calorie-progress-bar"></span>
               </div>
               <p id="calorie-progress-label">Set a daily target to track your intake.</p>
+              <section class="macro-target-summary" aria-label="Daily macro targets">
+                <div><span class="calorie-stat-label">Protein</span><strong id="protein-target-value">Not set</strong></div>
+                <div><span class="calorie-stat-label">Carbohydrates</span><strong id="carbohydrate-target-value">Not set</strong></div>
+                <div><span class="calorie-stat-label">Fat</span><strong id="fat-target-value">Not set</strong></div>
+              </section>
             </section>
             <form id="calorie-target-form" class="health-entry-form calorie-target-form">
               <div class="field"><label for="calorie-target-input">Daily target (kcal)</label><input id="calorie-target-input" name="target" type="number" min="1" step="1" placeholder="e.g. 2000" required></div>
               <button class="health-entry-button" type="submit">Save target</button>
             </form>
           </div>
+          <form id="macro-target-form" class="health-entry-form macro-target-form">
+            <div class="field"><label for="protein-target-input">Protein (g)</label><input id="protein-target-input" name="protein" type="number" min="0" step="1" placeholder="e.g. 120" required></div>
+            <div class="field"><label for="carbohydrate-target-input">Carbohydrates (g)</label><input id="carbohydrate-target-input" name="carbohydrates" type="number" min="0" step="1" placeholder="e.g. 250" required></div>
+            <div class="field"><label for="fat-target-input">Fat (g)</label><input id="fat-target-input" name="fat" type="number" min="0" step="1" placeholder="e.g. 70" required></div>
+            <button class="health-entry-button" type="submit">Save macro goals</button>
+          </form>
           <form id="nutrition-form" class="health-entry-form">
             <div class="field"><label for="nutrition-date">Date</label><input id="nutrition-date" name="date" type="date" required></div>
             <div class="field"><label for="nutrition-calories">Calories (kcal)</label><input id="nutrition-calories" name="calories" type="number" min="0" step="1" placeholder="e.g. 2000" required></div>

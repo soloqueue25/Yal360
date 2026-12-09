@@ -219,7 +219,11 @@
     .calorie-progress-track { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 6px; background: #e9ece7; }
     #calorie-progress-bar { width: 0; height: 100%; display: block; border-radius: inherit; background: var(--green); transition: width .2s ease; }
     #calorie-progress-label { margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .macro-target-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .macro-target-summary > div { display: grid; gap: 5px; }
+    .macro-target-summary strong { color: var(--green-dark); font-size: 13px; font-weight: 650; }
     .health-entry-form.calorie-target-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+    .health-entry-form.macro-target-form { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; margin-bottom: 18px; }
     .calorie-weekly-panel { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
     .calorie-weekly-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .calorie-weekly-heading h4 { margin: 0; font-size: 12px; font-weight: 600; }
