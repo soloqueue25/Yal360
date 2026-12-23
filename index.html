@@ -54,7 +54,6 @@
         <div class="finance-workspace" id="finance-workspace">
           <div class="history-tabs" role="tablist" aria-label="Finance navigation">
             <button class="history-tab" id="home-tab" type="button" role="tab" aria-controls="home-panel" aria-selected="true">Home</button>
-            <button class="history-tab" id="activity-tab" type="button" role="tab" aria-controls="activity-panel" aria-selected="false" tabindex="-1">Recent Activity</button>
             <button class="history-tab" id="expenses-tab" type="button" role="tab" aria-controls="expenses-panel" aria-selected="false" tabindex="-1">Expenses</button>
             <button class="history-tab" id="income-tab" type="button" role="tab" aria-controls="income-panel" aria-selected="false" tabindex="-1">Income Received</button>
             <button class="history-tab" id="statistics-tab" type="button" role="tab" aria-controls="statistics-panel" aria-selected="false" tabindex="-1">Statistics</button>
@@ -98,7 +97,7 @@
 
         <div class="side-column">
           <section class="panel form-panel">
-            <div class="form-title-row"><h2>Add transaction</h2><span>Quick entry</span></div>
+            <div class="form-title-row"><h2 id="transaction-form-heading">Add transaction</h2><span>Quick entry</span></div>
             <form id="transaction-form">
               <div class="type-switch" role="group" aria-label="Transaction type">
                 <button class="type-option active" type="button" data-type="expense" aria-pressed="true">Expense</button>
@@ -109,19 +108,39 @@
               <div class="field"><label for="category">Category</label><select id="category" name="category"></select></div>
               <div class="field" id="other-details-field" hidden><label for="other-details">Specify expense</label><input id="other-details" name="otherDetails" maxlength="40" placeholder="What was it for?"></div>
               <div class="field"><label id="date-label" for="transaction-date">Date</label><input id="transaction-date" name="date" type="date" required></div>
-              <button class="submit-button" type="submit">Add transaction</button>
+              <button class="submit-button" id="transaction-save-button" type="submit">Add transaction</button>
+              <button class="cancel-edit-button" id="cancel-transaction-edit" type="button" hidden>Cancel edit</button>
             </form>
           </section>
 
         </div>
       </section>
       </section>
-      <section class="panel list-view" id="activity-panel" role="tabpanel" aria-labelledby="activity-tab" hidden>
-        <div class="history-toolbar"><h2 class="panel-title">Recent activity</h2></div>
-        <div id="transaction-list"></div>
-      </section>
       <section class="panel list-view" id="expenses-panel" role="tabpanel" aria-labelledby="expenses-tab" hidden>
         <div class="history-toolbar"><h2 class="panel-title">Expenses</h2></div>
+        <div class="expense-controls">
+          <label class="expense-search">
+            <span class="visually-hidden">Search expenses</span>
+            <input id="expense-search" type="search" placeholder="Search expenses" autocomplete="off">
+          </label>
+          <label class="expense-month">
+            <span class="visually-hidden">Filter expenses by month</span>
+            <select id="expense-month" aria-label="Filter expenses by month">
+              <option value="all">All months</option>
+            </select>
+          </label>
+          <label class="expense-sort">
+            <span class="visually-hidden">Sort expenses</span>
+            <select id="expense-sort" aria-label="Sort expenses">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="amount-high">Amount: high to low</option>
+              <option value="amount-low">Amount: low to high</option>
+              <option value="name">Name: A to Z</option>
+            </select>
+          </label>
+        </div>
+        <div class="expense-count" id="expense-count" aria-live="polite"></div>
         <div id="expense-list"></div>
       </section>
       <section class="panel list-view" id="income-panel" role="tabpanel" aria-labelledby="income-tab" hidden>
@@ -377,8 +396,7 @@
           </section>
           <section class="panel tracker-list-panel">
             <div class="history-toolbar">
-              <h2 class="panel-title" id="job-list-heading">Nearest workday</h2>
-              <button class="tracker-list-toggle" id="job-list-toggle" type="button" aria-expanded="false" hidden></button>
+              <h2 class="panel-title" id="job-list-heading">Selected workday</h2>
             </div>
             <div id="job-list"></div>
           </section>

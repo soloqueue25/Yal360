@@ -19,16 +19,28 @@ const palette = {
       Electricity: "#e5c777",
       Water: "#9eb9c4",
       Internet: "#8b9fc5",
-      Gasoline: "#e7a26f",
+      Gasoline: "#6f9e75",
       Motorcycle: "#ce8b82",
       Food: "#e7a26f",
+      Haircut: "#c56f86",
+      "Self-Expenses": "#7e9f70",
+      Grocery: "#d69a3a",
+      Mom: "#9275a8",
+      Dad: "#55a0a5",
+      Bunso: "#6e91aa",
+      Reese: "#b56b67",
       Others: "#a69ab8",
       Salary: "#537c60",
       Freelance: "#9eb9c4"
     };
-    const categoryIcons = { Electricity: "ϟ", Water: "◒", Internet: "⌁", Gasoline: "↗", Motorcycle: "◉", Food: "◒", Others: "·", Salary: "↙", Freelance: "✳" };
+    const categoryIcons = {
+      Electricity: "ϟ", Water: "◒", Internet: "⌁", Gasoline: "↗", Motorcycle: "◉",
+      Food: "◒", Haircut: "✂", "Self-Expenses": "◈", Grocery: "▦",
+      Mom: "♡", Dad: "◇", Bunso: "☆", Reese: "✦", Others: "·",
+      Salary: "↙", Freelance: "✳"
+    };
     const categoryOptions = {
-      expense: ["Electricity", "Water", "Internet", "Gasoline", "Motorcycle", "Food", "Others"],
+      expense: ["Electricity", "Water", "Internet", "Gasoline", "Motorcycle", "Food", "Haircut", "Self-Expenses", "Grocery", "Mom", "Dad", "Bunso", "Reese", "Others"],
       income: ["Salary", "Freelance", "Others"]
     };
     const legacyTransactionsStorageKey = "penny-transactions-v1";
@@ -73,6 +85,8 @@ const palette = {
     let healthSettingsFromCache = true;
 
     let currentType = "expense";
+    let editingTransactionId = null;
+    let inlineEditingExpenseId = null;
     const currency = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
     const formatMoney = value => currency.format(value);
     const localDateValue = date => {
@@ -92,7 +106,6 @@ const palette = {
     let selectedWorkDate = localDateValue(new Date());
     let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let selectedWorkdayCutoff = "first";
-    let showAllWorkdays = false;
     const statisticsPeriodInput = document.getElementById("statistics-period");
     const statisticsStartInput = document.getElementById("statistics-start");
     const statisticsEndInput = document.getElementById("statistics-end");
@@ -424,7 +437,7 @@ const palette = {
           segment.setAttribute("cx", "110");
           segment.setAttribute("cy", "110");
           segment.setAttribute("r", String(radius));
-          segment.setAttribute("stroke", palette[name] || palette.Other);
+          segment.setAttribute("stroke", palette[name] || palette.Others);
           segment.setAttribute("stroke-dasharray", `${length} ${circumference - length}`);
           segment.setAttribute("stroke-dashoffset", String(-offset));
           svg.appendChild(segment);
@@ -433,12 +446,23 @@ const palette = {
       }
 
       legend.innerHTML = categories.length
-        ? categories.map(([name, value]) => `<div class="legend-row"><span class="legend-dot" style="background:${palette[name] || palette.Other}"></span><span class="legend-name">${escapeHtml(name)}</span><span class="legend-value">${formatMoney(value)}</span></div>`).join("")
+        ? categories.map(([name, value]) => `<div class="legend-row"><span class="legend-dot" style="background:${palette[name] || palette.Others}"></span><span class="legend-name">${escapeHtml(name)}</span><span class="legend-value">${formatMoney(value)}</span></div>`).join("")
         : "";
     }
 
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    }
+
+    function transactionInputTime(item) {
+      const createdTime = item && item.createdAt ? new Date(item.createdAt).getTime() : Number.NaN;
+      if (Number.isFinite(createdTime)) return createdTime;
+      const dateTime = item && item.date ? new Date(item.date).getTime() : Number.NaN;
+      return Number.isFinite(dateTime) ? dateTime : 0;
+    }
+
+    function newestTransactionsFirst(a, b) {
+      return transactionInputTime(b) - transactionInputTime(a);
     }
 
     function renderTransactionRows(records, emptyMessage) {
@@ -447,31 +471,108 @@ const palette = {
         const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(item.date));
         const amount = `${item.type === "income" ? "+" : "−"}${formatMoney(item.amount)}`;
         return `<div class="transaction">
-          <div class="transaction-icon" aria-hidden="true">${categoryIcons[item.category] || "·"}</div>
+          <div class="transaction-icon" style="background:${palette[item.category] || palette.Others}" aria-hidden="true"></div>
           <div class="transaction-main"><div class="transaction-name">${escapeHtml(item.description)}</div><div class="transaction-meta">${escapeHtml(item.category)}${item.details ? ` · ${escapeHtml(item.details)}` : ""} · ${date}</div></div>
           <div class="transaction-amount ${item.type === "income" ? "income" : ""}">${amount}</div>
-          <button class="remove-button" type="button" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.description)}">×</button>
+          <div class="transaction-actions">
+            ${item.type === "expense" ? `<button class="edit-button" type="button" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.description)}">Edit</button>` : ""}
+            <button class="remove-button" type="button" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.description)}">×</button>
+          </div>
         </div>`;
       }).join("");
     }
 
-    function renderTransactions() {
-      const recent = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
-      document.getElementById("transaction-list").innerHTML = renderTransactionRows(recent, "No transactions yet");
-    }
-
     function renderExpenses() {
-      const expenses = transactions
-        .filter(item => item.type === "expense")
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
-      document.getElementById("expense-list").innerHTML = renderTransactionRows(expenses, "No expenses recorded yet");
+      const searchInput = document.getElementById("expense-search");
+      const monthSelect = document.getElementById("expense-month");
+      const sortSelect = document.getElementById("expense-sort");
+      const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+      const selectedMonth = monthSelect ? monthSelect.value : "all";
+      const sortMode = sortSelect ? sortSelect.value : "newest";
+      const allExpenses = transactions.filter(item => item.type === "expense");
+      const availableMonths = [...new Set(allExpenses.map(item => localDateValue(new Date(item.date)).slice(0, 7)))]
+        .sort((a, b) => b.localeCompare(a));
+      if (monthSelect) {
+        const validSelection = selectedMonth === "all" || availableMonths.includes(selectedMonth);
+        monthSelect.innerHTML = '<option value="all">All months</option>' + availableMonths.map(month => {
+          const [year, monthNumber] = month.split("-").map(Number);
+          const label = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" })
+            .format(new Date(year, monthNumber - 1, 1));
+          return `<option value="${month}">${escapeHtml(label)}</option>`;
+        }).join("");
+        monthSelect.value = validSelection ? selectedMonth : "all";
+      }
+      const activeMonth = monthSelect ? monthSelect.value : "all";
+      let expenses = allExpenses;
+      if (query) {
+        expenses = expenses.filter(item => [
+          item.description,
+          item.category,
+          item.details
+        ].some(value => String(value || "").toLowerCase().includes(query)));
+      }
+      if (activeMonth !== "all") {
+        expenses = expenses.filter(item => localDateValue(new Date(item.date)).slice(0, 7) === activeMonth);
+      }
+      expenses = [...expenses].sort((a, b) => {
+        if (sortMode === "oldest") return transactionInputTime(a) - transactionInputTime(b);
+        if (sortMode === "amount-high") return Number(b.amount) - Number(a.amount);
+        if (sortMode === "amount-low") return Number(a.amount) - Number(b.amount);
+        if (sortMode === "name") return String(a.description || "").localeCompare(String(b.description || ""), undefined, { sensitivity: "base" });
+        return newestTransactionsFirst(a, b);
+      });
+      const isFiltered = Boolean(query) || activeMonth !== "all";
+      const visibleExpenses = isFiltered ? expenses : expenses.slice(0, 10);
+      document.getElementById("expense-count").textContent = isFiltered
+        ? `${expenses.length} matching expense${expenses.length === 1 ? "" : "s"}`
+        : `Showing ${visibleExpenses.length} of ${expenses.length} expense${expenses.length === 1 ? "" : "s"}`;
+      if (!expenses.length) {
+        document.getElementById("expense-list").innerHTML = query
+          ? '<div class="empty-state">No matching expenses found</div>'
+          : activeMonth !== "all"
+            ? '<div class="empty-state">No expenses recorded for this month</div>'
+            : '<div class="empty-state">No expenses recorded yet</div>';
+        return;
+      }
+      document.getElementById("expense-list").innerHTML = visibleExpenses.map(item => {
+        if (inlineEditingExpenseId === item.id) {
+          const dateValue = localDateValue(new Date(item.date));
+          const categoryOptionsMarkup = categoryOptions.expense.map(category =>
+            `<option value="${escapeHtml(category)}"${item.category === category ? " selected" : ""}>${escapeHtml(category)}</option>`
+          ).join("");
+          return `<form class="expense-edit-row" data-id="${escapeHtml(item.id)}">
+            <div class="expense-edit-grid">
+              <div class="field"><label>Name</label><input name="description" maxlength="40" value="${escapeHtml(item.description)}" required></div>
+              <div class="field"><label>Amount</label><input name="amount" type="number" min="0.01" step="0.01" value="${escapeHtml(item.amount)}" required></div>
+              <div class="field"><label>Category</label><select name="category">${categoryOptionsMarkup}</select></div>
+              <div class="field"><label>Specify expense</label><input name="details" maxlength="40" value="${escapeHtml(item.details || "")}" ${item.category === "Others" ? "" : "disabled"}></div>
+              <div class="field"><label>Date</label><input name="date" type="date" value="${dateValue}" max="${localDateValue(new Date())}" required></div>
+            </div>
+            <div class="expense-edit-actions">
+              <button class="expense-save-button" type="submit">Save</button>
+              <button class="expense-cancel-button" type="button" data-action="cancel">Cancel</button>
+            </div>
+          </form>`;
+        }
+        const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(item.date));
+        const amount = `−${formatMoney(item.amount)}`;
+        return `<div class="transaction">
+          <div class="transaction-icon" style="background:${palette[item.category] || palette.Others}" aria-hidden="true"></div>
+          <div class="transaction-main"><div class="transaction-name">${escapeHtml(item.description)}</div><div class="transaction-meta">${escapeHtml(item.category)}${item.details ? ` · ${escapeHtml(item.details)}` : ""} · ${date}</div></div>
+          <div class="transaction-amount">${amount}</div>
+          <div class="transaction-actions">
+            <button class="edit-button" type="button" data-id="${escapeHtml(item.id)}" aria-label="Edit ${escapeHtml(item.description)}">Edit</button>
+            <button class="remove-button" type="button" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.description)}">×</button>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function renderIncomeHistory() {
       const list = document.getElementById("income-list");
       const income = transactions
         .filter(item => item.type === "income")
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
+        .sort(newestTransactionsFirst);
       if (!income.length) {
         list.innerHTML = '<div class="empty-state">No income recorded yet</div>';
         return;
@@ -574,7 +675,7 @@ const palette = {
       list.innerHTML = records.map(item => {
         const amount = `${item.type === "income" ? "+" : "−"}${formatMoney(item.amount)}`;
         return `<div class="transaction">
-          <div class="transaction-icon" aria-hidden="true">${categoryIcons[item.category] || "·"}</div>
+          <div class="transaction-icon" style="background:${palette[item.category] || palette.Others}" aria-hidden="true"></div>
           <div class="transaction-main"><div class="transaction-name">${escapeHtml(item.description)}</div><div class="transaction-meta">${escapeHtml(item.category)}${item.details ? ` · ${escapeHtml(item.details)}` : ""} · ${fullDate.format(new Date(item.date))}</div></div>
           <div class="transaction-amount ${item.type === "income" ? "income" : ""}">${amount}</div>
         </div>`;
@@ -612,7 +713,7 @@ const palette = {
             ? `Planned for ${new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${item.plannedDate}T12:00:00`))}`
             : "Wishlist";
           return `<div class="prospective-row">
-            <div class="transaction-icon" aria-hidden="true">${categoryIcons[item.category] || "·"}</div>
+            <div class="transaction-icon" style="background:${palette[item.category] || palette.Others}" aria-hidden="true"></div>
             <div class="prospective-row-main">
               <div class="prospective-name">${escapeHtml(item.description)}</div>
               <div class="prospective-meta">${escapeHtml(item.category)}${item.details ? ` · ${escapeHtml(item.details)}` : ""} · ${dateLabel}</div>
@@ -647,44 +748,34 @@ const palette = {
       const firstWeekday = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const today = localDateValue(new Date());
-      const countsByDate = new Map();
-      const caloriesByDate = new Map();
+      const workoutsByDate = new Map();
       workouts.forEach(item => {
-        const counts = countsByDate.get(item.date) || { completed: 0, planned: 0 };
-        counts[item.status === "completed" ? "completed" : "planned"] += 1;
-        countsByDate.set(item.date, counts);
+        const dayWorkouts = workoutsByDate.get(item.date) || [];
+        dayWorkouts.push(item);
+        workoutsByDate.set(item.date, dayWorkouts);
       });
-      healthLogs.forEach(item => {
-        if (item.date && item.calories !== undefined && item.calories !== null && item.calories !== ""
-          && Number.isFinite(Number(item.calories))) {
-          caloriesByDate.set(item.date, Number(item.calories));
-        }
-      });
-      const calorieFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
       const calendar = document.getElementById("workout-calendar");
       const cells = Array.from({ length: firstWeekday }, () => '<span class="calendar-day-empty" role="presentation"></span>');
       for (let day = 1; day <= daysInMonth; day += 1) {
         const dateValue = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const counts = countsByDate.get(dateValue);
-        const hasCalories = caloriesByDate.has(dateValue);
-        const calorieValue = caloriesByDate.get(dateValue);
+        const dayWorkouts = workoutsByDate.get(dateValue) || [];
+        const completed = dayWorkouts.filter(item => item.status === "completed");
+        const planned = dayWorkouts.filter(item => item.status !== "completed");
         const isSelected = dateValue === selectedHealthDate;
         const labelParts = [formatTrackerDate(dateValue)];
-        if (counts) {
-          if (counts.completed) labelParts.push(`${counts.completed} completed`);
-          if (counts.planned) labelParts.push(`${counts.planned} planned`);
+        if (dayWorkouts.length) {
+          dayWorkouts.forEach(item => {
+            const name = item.exercise || "Workout";
+            labelParts.push(`${item.status === "completed" ? "" : "Planned: "}${name}`);
+          });
         } else {
           labelParts.push("no workouts");
         }
-        if (hasCalories) labelParts.push(`${calorieFormat.format(calorieValue)} calories`);
-        const completedIndicator = counts && counts.completed
-          ? '<svg class="health-workout-like-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.48.14-.73v-2z"/></svg>'
-          : "";
-        const hasCalendarDetails = counts || hasCalories;
-        cells.push(`<button type="button" class="calendar-day health-calendar-day${dateValue === today ? " is-today" : ""}${isSelected ? " is-selected" : ""}${counts && counts.completed ? " has-completed" : ""}${counts && counts.planned ? " has-planned" : ""}${hasCalories ? " has-calories" : ""}" data-date="${dateValue}" role="gridcell" aria-label="${escapeHtml(labelParts.join(", "))}" aria-pressed="${isSelected}">
+        const workoutNames = dayWorkouts.map(item => `<span class="health-calendar-workout${item.status === "completed" ? " is-completed" : " is-planned"}">${item.status === "completed" ? "" : "Planned: "}${escapeHtml(item.exercise || "Workout")}</span>`).join("");
+        cells.push(`<button type="button" class="calendar-day health-calendar-day${dateValue === today ? " is-today" : ""}${isSelected ? " is-selected" : ""}${completed.length ? " has-completed" : ""}${planned.length ? " has-planned" : ""}" data-date="${dateValue}" role="gridcell" aria-label="${escapeHtml(labelParts.join(", "))}" aria-pressed="${isSelected}">
           <span class="calendar-day-number">${day}</span>
-          ${hasCalendarDetails ? `<span class="calendar-day-shift${counts && counts.completed ? " has-completed-workout" : ""}${counts && counts.planned ? " has-planned-workout" : ""}${hasCalories ? " has-calorie-intake" : ""}">${completedIndicator}${counts && counts.planned ? `<span>${counts.planned} planned</span>` : ""}${hasCalories ? `<span class="health-calendar-calories">${calorieFormat.format(calorieValue)} kcal</span>` : ""}</span>` : ""}
+          ${workoutNames ? `<span class="calendar-day-shift">${workoutNames}</span>` : ""}
         </button>`);
       }
       calendar.innerHTML = cells.join("");
@@ -1093,22 +1184,13 @@ const palette = {
     function renderWorkdays() {
       const list = document.getElementById("job-list");
       renderWorkdayCalendar();
-      const toggle = document.getElementById("job-list-toggle");
-      const today = localDateValue(new Date());
-      const orderedWorkdays = [...workdays]
-        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const upcomingWorkdays = orderedWorkdays.filter(item => String(item.date) >= today);
-      const nearestWorkdays = upcomingWorkdays.slice(0, 4);
-      toggle.hidden = !showAllWorkdays && orderedWorkdays.length <= nearestWorkdays.length;
-      toggle.textContent = showAllWorkdays ? "Show nearest 4" : `Show all (${orderedWorkdays.length})`;
-      toggle.setAttribute("aria-expanded", String(showAllWorkdays));
+      const visibleWorkdays = workdays
+        .filter(item => String(item.date) === selectedWorkDate)
+        .sort((a, b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
       document.getElementById("job-list-heading").textContent =
-        showAllWorkdays ? "All workdays" : "Upcoming workdays";
-      const visibleWorkdays = showAllWorkdays ? orderedWorkdays : nearestWorkdays;
+        `Workday · ${formatTrackerDate(selectedWorkDate)}`;
       if (!visibleWorkdays.length) {
-        list.innerHTML = workdays.length
-          ? '<div class="empty-state">No upcoming workdays</div>'
-          : '<div class="empty-state">No workdays recorded yet</div>';
+        list.innerHTML = '<div class="empty-state">No workday recorded for this date</div>';
         return;
       }
       const statusLabels = {
@@ -1196,7 +1278,6 @@ const palette = {
       document.getElementById("spent-note").textContent = `${expenses.length} expense${expenses.length === 1 ? "" : "s"} this month`;
       document.getElementById("transaction-count").textContent = `${monthly.length} transaction${monthly.length === 1 ? "" : "s"} this month`;
       renderChart(expenses);
-      renderTransactions();
       renderExpenses();
       renderIncomeHistory();
       renderStatistics();
@@ -1208,6 +1289,9 @@ const palette = {
 
     document.querySelectorAll(".type-option").forEach(button => {
       button.addEventListener("click", () => {
+        if (editingTransactionId && button.dataset.type !== "expense") {
+          resetTransactionForm();
+        }
         currentType = button.dataset.type;
         document.querySelectorAll(".type-option").forEach(option => {
           const active = option === button;
@@ -1567,11 +1651,6 @@ const palette = {
       );
     });
 
-    document.getElementById("job-list-toggle").addEventListener("click", () => {
-      showAllWorkdays = !showAllWorkdays;
-      renderWorkdays();
-    });
-
     document.getElementById("cancel-job-edit").addEventListener("click", resetJobForm);
 
     document.getElementById("prospective-form").addEventListener("submit", async event => {
@@ -1615,7 +1694,8 @@ const palette = {
           category: prospective.category,
           details: prospective.details || "",
           type: "expense",
-          date: new Date().toISOString()
+          date: new Date().toISOString(),
+          createdAt: new Date().toISOString()
         };
         try {
           const batch = firestore.batch();
@@ -1651,6 +1731,34 @@ const palette = {
       if (Number.isNaN(transactionDate.getTime())) return;
       const category = String(data.get("category"));
       const details = category === "Others" ? String(data.get("otherDetails")).trim() : "";
+      if (editingTransactionId) {
+        const existing = transactions.find(item => item.id === editingTransactionId);
+        if (!existing) {
+          resetTransactionForm();
+          return;
+        }
+        const updatedTransaction = {
+          ...existing,
+          description: String(data.get("description")).trim(),
+          amount,
+          category,
+          details,
+          type: "expense",
+          date: transactionDate.toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        try {
+          reportWriteFailure(
+            transactionCollection.doc(existing.id).set(updatedTransaction),
+            "Could not update the expense"
+          );
+          resetTransactionForm();
+        } catch (error) {
+          console.error("Could not update expense:", error);
+          window.alert(`Could not update the expense: ${error.message}`);
+        }
+        return;
+      }
       const transaction = {
         id: (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
         description: currentType === "income" ? category : String(data.get("description")).trim(),
@@ -1658,7 +1766,8 @@ const palette = {
         category,
         details,
         type: currentType,
-        date: transactionDate.toISOString()
+        date: transactionDate.toISOString(),
+        createdAt: new Date().toISOString()
       };
       try {
         reportWriteFailure(
@@ -1686,8 +1795,87 @@ const palette = {
       }
     }
 
-    document.getElementById("transaction-list").addEventListener("click", removeTransaction);
-    document.getElementById("expense-list").addEventListener("click", removeTransaction);
+    function resetTransactionForm() {
+      editingTransactionId = null;
+      document.getElementById("transaction-form").reset();
+      currentType = "expense";
+      document.querySelectorAll(".type-option").forEach(option => {
+        const active = option.dataset.type === "expense";
+        option.classList.toggle("active", active);
+        option.setAttribute("aria-pressed", String(active));
+      });
+      document.getElementById("description-field").hidden = false;
+      document.getElementById("description").disabled = false;
+      document.getElementById("description").required = true;
+      document.getElementById("date-label").textContent = "Date";
+      renderCategoryOptions();
+      document.getElementById("transaction-date").value = localDateValue(new Date());
+      document.getElementById("transaction-form-heading").textContent = "Add transaction";
+      document.getElementById("transaction-save-button").textContent = "Add transaction";
+      document.getElementById("cancel-transaction-edit").hidden = true;
+    }
+
+    document.getElementById("cancel-transaction-edit").addEventListener("click", resetTransactionForm);
+
+    document.getElementById("expense-search").addEventListener("input", renderExpenses);
+    document.getElementById("expense-month").addEventListener("change", renderExpenses);
+    document.getElementById("expense-sort").addEventListener("change", renderExpenses);
+
+    document.getElementById("expense-list").addEventListener("click", event => {
+      const editButton = event.target.closest(".edit-button");
+      if (editButton) {
+        inlineEditingExpenseId = editButton.dataset.id;
+        renderExpenses();
+        const row = document.querySelector(".expense-edit-row");
+        if (row) row.querySelector('[name="description"]').focus();
+        return;
+      }
+      const cancelButton = event.target.closest('[data-action="cancel"]');
+      if (cancelButton) {
+        inlineEditingExpenseId = null;
+        renderExpenses();
+        return;
+      }
+      removeTransaction(event);
+    });
+
+    document.getElementById("expense-list").addEventListener("change", event => {
+      if (event.target.name !== "category") return;
+      const detailsInput = event.target.closest(".expense-edit-row").querySelector('[name="details"]');
+      detailsInput.disabled = event.target.value !== "Others";
+      if (detailsInput.disabled) detailsInput.value = "";
+    });
+
+    document.getElementById("expense-list").addEventListener("submit", event => {
+      const form = event.target.closest(".expense-edit-row");
+      if (!form) return;
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      const expense = transactions.find(item => item.id === form.dataset.id);
+      if (!expense) return;
+      const amount = Number(data.get("amount"));
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      const category = String(data.get("category"));
+      const receivedDate = String(data.get("date"));
+      const transactionDate = new Date(`${receivedDate}T12:00:00`);
+      if (Number.isNaN(transactionDate.getTime())) return;
+      const updatedExpense = {
+        ...expense,
+        description: String(data.get("description")).trim(),
+        amount,
+        category,
+        details: category === "Others" ? String(data.get("details")).trim() : "",
+        date: transactionDate.toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      reportWriteFailure(
+        transactionCollection.doc(expense.id).set(updatedExpense),
+        "Could not update the expense"
+      );
+      inlineEditingExpenseId = null;
+      renderExpenses();
+    });
 
     document.getElementById("income-list").addEventListener("click", async event => {
       const button = event.target.closest(".income-remove-button");
@@ -1751,7 +1939,6 @@ const palette = {
     }).then(() => {
       firebaseAuth.onAuthStateChanged(user => {
         const version = ++authLoadVersion;
-        showAllWorkdays = false;
         stopDataListeners();
         transactionsFromCache = true;
         prospectivesFromCache = true;

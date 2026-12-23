@@ -138,15 +138,31 @@
     .list-view { padding: 21px 22px 10px; }
     .history-toolbar { display: flex; justify-content: space-between; align-items: center; min-height: 38px; margin-bottom: 9px; }
     .payday-note { color: var(--muted); font-size: 11px; }
+    .expense-controls { display: grid; grid-template-columns: minmax(180px, 1fr) 170px 170px; gap: 10px; margin-bottom: 4px; }
+    .expense-search input, .expense-month select, .expense-sort select { width: 100%; height: 39px; border: 1px solid var(--line); border-radius: 8px; outline: none; background: #fff; color: var(--ink); font-size: 12px; }
+    .expense-search input { padding: 0 12px; }
+    .expense-month select, .expense-sort select { padding: 0 10px; }
+    .expense-search input:focus, .expense-month select:focus, .expense-sort select:focus { border-color: #9bb19c; box-shadow: 0 0 0 3px rgba(83, 124, 96, .1); }
+    .expense-count { min-height: 23px; padding: 6px 1px 3px; color: var(--muted); font-size: 10px; }
     .transaction { display: flex; align-items: center; gap: 11px; padding: 12px 0; border-top: 1px solid #f0f1ed; }
-    .transaction-icon { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 10px; background: #f3f5f0; color: #647462; font-size: 14px; }
+    .transaction-icon { width: 20px; height: 20px; flex: 0 0 20px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 50%; box-shadow: 0 0 0 1px rgba(43, 52, 39, .06); }
     .transaction-main { min-width: 0; flex: 1; }
     .transaction-name { overflow: hidden; font-size: 12px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
     .transaction-meta { margin-top: 4px; color: var(--muted); font-size: 10px; }
     .transaction-amount { white-space: nowrap; font-size: 12px; font-weight: 600; }
     .transaction-amount.income { color: var(--green-dark); }
+    .transaction-actions { display: flex; align-items: center; gap: 2px; }
+    .edit-button { padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--green-dark); font-size: 10px; opacity: 1; }
     .remove-button { padding: 5px; border: 0; background: transparent; color: #aaa; opacity: 0; font-size: 15px; transition: opacity .15s; }
     .transaction:hover .remove-button, .remove-button:focus-visible { opacity: 1; }
+    .expense-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; padding: 14px 0; border-top: 1px solid #f0f1ed; }
+    .expense-edit-grid { display: grid; grid-template-columns: repeat(5, minmax(100px, 1fr)); gap: 10px; }
+    .expense-edit-grid .field { margin: 0; }
+    .expense-edit-grid .field label { margin-bottom: 5px; }
+    .expense-edit-actions { display: flex; gap: 6px; padding-bottom: 1px; }
+    .expense-save-button, .expense-cancel-button { min-height: 41px; padding: 0 10px; border-radius: 8px; font-size: 11px; white-space: nowrap; }
+    .expense-save-button { border: 0; background: var(--green-dark); color: #fff; }
+    .expense-cancel-button { border: 1px solid var(--line); background: #fff; color: var(--muted); }
     .empty-state { padding: 20px 0; color: var(--muted); font-size: 12px; text-align: center; }
     .income-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; align-items: center; column-gap: 18px; padding: 12px 0; border-top: 1px solid #f0f1ed; }
     .income-row-main { min-width: 0; }
@@ -275,17 +291,19 @@
     .health-calendar-day.has-completed { background: #f9eeee; }
     .health-calendar-day.has-planned:not(.has-completed) { background: #f6f2f3; }
     .health-calendar-day.has-completed.has-planned { background: #f8f0f0; }
-    .health-calendar-day.has-calories { background: #fff8f8; }
-    .health-calendar-day.has-completed.has-calories,
     .health-calendar-day.is-selected { background: var(--green-soft); }
     .health-calendar-day.has-completed .calendar-day-number { color: var(--green-dark); }
     .health-calendar-day.has-planned:not(.has-completed) .calendar-day-number { color: #896f78; }
     .health-calendar-day:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-    .health-calendar-day .calendar-day-shift { overflow: hidden; font-size: 9px; white-space: normal; overflow-wrap: anywhere; }
-    .health-workout-like-icon { width: 14px; height: 14px; flex: 0 0 14px; color: #bf5b5b; }
-    .health-calendar-day .calendar-day-shift.has-completed-workout { display: flex; align-items: center; gap: 4px; }
-    .health-calendar-day .calendar-day-shift.has-calorie-intake { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
-    .health-calendar-calories { color: #963b43; font-size: 8px; font-weight: 650; white-space: nowrap; }
+    .health-calendar-day .calendar-day-shift { width: 100%; max-height: 48px; overflow-y: auto; font-size: 9px; white-space: normal; overflow-wrap: anywhere; scrollbar-width: thin; }
+    .health-calendar-workout { display: block; line-height: 1.25; }
+    .health-calendar-workout.is-planned { color: #896f78; }
+    .health-calendar-workout.is-completed { color: var(--green-dark); }
+    .health-calendar-panel .calendar-legend { align-items: center; gap: 12px; margin-top: 12px; }
+    .health-calendar-panel .calendar-legend span { min-height: 18px; line-height: 1; white-space: nowrap; }
+    .health-calendar-panel .calendar-legend-dot { width: 8px; height: 8px; flex-basis: 8px; }
+    .health-calendar-panel .calendar-legend-dot.scheduled { background: #896f78; }
+    .health-calendar-panel .calendar-legend-dot.worked { background: var(--green-dark); }
     .health-workout-list-panel { min-width: 0; }
     .workday-cutoff-panel { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
     .workday-cutoff-options { display: grid; grid-template-columns: repeat(3, minmax(112px, 1fr)); gap: 5px; }
@@ -383,6 +401,11 @@
       .statistics-summary .summary-value { margin-top: 10px; font-size: 19px; }
       .stats-period-field, .stats-date-range, .stats-date-range > div { width: 100%; min-width: 0; }
       .content-grid { grid-template-columns: 1fr; gap: 13px; }
+      .expense-controls { grid-template-columns: 1fr 1fr; }
+      .expense-search { grid-column: 1 / -1; }
+      .expense-edit-row { grid-template-columns: 1fr; align-items: stretch; }
+      .expense-edit-grid { grid-template-columns: 1fr 1fr; }
+      .expense-edit-actions { justify-content: flex-end; }
       .prospectives-grid { grid-template-columns: 1fr; gap: 13px; }
       .tracker-grid, .tracker-forms { grid-template-columns: 1fr; gap: 13px; }
       .life-tracker-view { padding: 18px 15px; }
@@ -394,12 +417,11 @@
       .calorie-week-chart { gap: 2px; }
       .calorie-week-day { grid-template-rows: 14px 100px auto auto; gap: 4px; padding: 6px 1px; }
       .calorie-week-value { font-size: 8px; }
-      .health-calendar-calories { font-size: 7px; }
       .weight-history-chart { grid-auto-columns: 48px; }
       .weight-chart-entry { grid-template-rows: 14px 96px auto; gap: 4px; padding: 5px 2px; }
       .health-calendar-panel { padding: 15px 10px; }
       .health-calendar-day { min-height: 60px; gap: 4px; padding: 6px 4px; border-radius: 7px; }
-      .health-calendar-day .calendar-day-shift { font-size: 7px; line-height: 1.1; }
+      .health-calendar-day .calendar-day-shift { max-height: 32px; font-size: 7px; line-height: 1.1; }
       .work-tracker-heading { align-items: flex-start; }
       .work-tracker-heading h2 { font-size: 17px; }
       .work-tracker-heading .tracker-note { max-width: 46%; text-align: right; line-height: 1.4; }
